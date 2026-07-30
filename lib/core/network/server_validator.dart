@@ -16,15 +16,17 @@ class ServerValidator {
     this.healthCheckPath = NetworkConfig.healthCheckPath,
   });
 
-  /// Check REST API health endpoint reachability
+  /// Check REST API health endpoint reachability with fast 2.5s connect timeout
   Future<bool> isApiReachable(String ip) async {
     try {
-      debugPrint('Validating REST API on http://$ip:$apiPort$healthCheckPath');
+      final targetUrl = 'http://$ip:$apiPort$healthCheckPath';
+      debugPrint('Validating REST API on $targetUrl');
       final response = await Dio().get(
-        'http://$ip:$apiPort$healthCheckPath',
+        targetUrl,
         options: Options(
-          sendTimeout: NetworkConfig.connectTimeout,
-          receiveTimeout: NetworkConfig.connectTimeout,
+          connectTimeout: const Duration(seconds: 2, milliseconds: 500),
+          sendTimeout: const Duration(seconds: 2, milliseconds: 500),
+          receiveTimeout: const Duration(seconds: 2, milliseconds: 500),
         ),
       );
       return response.statusCode == 200;
@@ -40,7 +42,7 @@ class ServerValidator {
       final wsUri = Uri.parse('ws://$ip:$socketPort/app/$socketAppKey');
       debugPrint('Validating WebSocket on $wsUri');
       final channel = WebSocketChannel.connect(wsUri);
-      await channel.ready.timeout(const Duration(seconds: 3));
+      await channel.ready.timeout(const Duration(seconds: 2, milliseconds: 500));
       await channel.sink.close();
       return true;
     } catch (e) {

@@ -70,6 +70,15 @@ class ApiClient {
     return {'status': 'up', 'raw': response.data};
   }
 
+  /// GET /config — dynamic Reverb & server configuration per DevBadar §2.4.C
+  Future<Map<String, dynamic>> getConfig() async {
+    final response = await _dio.get('/config');
+    if (response.data is String) {
+      return jsonDecode(response.data as String) as Map<String, dynamic>;
+    }
+    return response.data as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> getLiveEvent() async {
     final response = await _dio.get('/events/live');
     return response.data as Map<String, dynamic>;
