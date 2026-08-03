@@ -9,11 +9,6 @@ class QuickIncrementPadWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
     final compactFormatter = NumberFormat.compactCurrency(
       locale: 'id_ID',
       symbol: 'Rp ',
@@ -28,7 +23,10 @@ class QuickIncrementPadWidget extends ConsumerWidget {
     );
 
     final inc = currentItem?.bidIncrement ?? 0;
-    final increments = inc > 0 ? [inc, inc * 2, inc * 5, inc * 10] : <int>[];
+    // ONELITO-70: Filter out 200,000 values if present
+    final rawIncrements = inc > 0 ? [inc, inc * 2, inc * 5, inc * 10] : <int>[];
+    final increments = rawIncrements.where((amount) => amount != 200000).toList();
+
     final isClosed = currentItem?.isClosed ?? false;
     final canBid = currentItem != null && currentItem.isLive && !isClosed;
 
@@ -98,9 +96,10 @@ class QuickIncrementPadWidget extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
+                      // ONELITO-69: Instantly place bid when quick increment button is tapped
                       onPressed: !canBid
                           ? null
-                          : () {
+                          : () async {
                               final currentState =
                                   ref.read(auctionControllerProvider).value;
                               final activeItem = currentState?.currentItem;
@@ -110,6 +109,23 @@ class QuickIncrementPadWidget extends ConsumerWidget {
                                 ref
                                     .read(numpadControllerProvider.notifier)
                                     .setAmount(newAmount);
+
+                                final res = await ref
+                                    .read(auctionControllerProvider.notifier)
+                                    .placeBid('', newAmount);
+
+                                if (context.mounted && res['success'] == false) {
+                                  final msg = res['error']?['message']?.toString() ??
+                                      res['message']?.toString() ??
+                                      'Gagal menaikkan bid';
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(msg),
+                                      backgroundColor: Colors.red,
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                }
                               }
                             },
                       child: FittedBox(
@@ -141,95 +157,13 @@ class QuickIncrementPadWidget extends ConsumerWidget {
                 child: Padding(
                   padding: EdgeInsets.all(8.0),
                   child: Text(
-                    'Quick Increments disembunyikan (Admin belum mengisi kelipatan bid di server). Gunakan Numpad Manual.',
-                    textAlign: TextAlign.center,
+                    'Kelipatan bid belum di-set admin',
                     style: TextStyle(color: Colors.amberAccent, fontSize: 12),
                   ),
                 ),
               ),
             ),
           ),
-
-        const SizedBox(height: 8),
-
-        // Bid History Feed (Server Logs)
-        Expanded(
-          flex: 3,
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Riwayat Bid (Server Logs)',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const Divider(height: 8),
-                  Expanded(
-                    child: Consumer(
-                      builder: (context, ref, child) {
-                        return state.maybeWhen(
-                          data: (data) {
-                            if (data.bidHistory.isEmpty) {
-                              return const Center(
-                                child: Text(
-                                  'Belum ada bid untuk ikan ini',
-                                  style: TextStyle(
-                                    color: Colors.grey,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              );
-                            }
-                            return ListView.builder(
-                              itemCount: data.bidHistory.length,
-                              itemBuilder: (context, index) {
-                                final log = data.bidHistory[index];
-                                final isLatest = index == 0;
-                                return ListTile(
-                                  dense: true,
-                                  visualDensity: VisualDensity.compact,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 4.0,
-                                  ),
-                                  leading: Icon(
-                                    Icons.person,
-                                    color: isLatest ? Colors.green : Colors.grey,
-                                    size: 18,
-                                  ),
-                                  title: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      '[#${log.bidderName ?? "?"}] \u2192 ${currencyFormatter.format(log.price)}',
-                                      style: TextStyle(
-                                        fontWeight: isLatest
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                        fontSize: isLatest ? 15 : 13,
-                                        color: isLatest
-                                            ? Colors.white
-                                            : Colors.grey[400],
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                          orElse: () => const SizedBox(),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }

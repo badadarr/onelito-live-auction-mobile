@@ -19,27 +19,36 @@ class DashboardOperatorScreen extends ConsumerStatefulWidget {
 class _DashboardOperatorScreenState
     extends ConsumerState<DashboardOperatorScreen> {
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      ref.read(auctionControllerProvider.notifier).initialize();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final auctionState = ref.watch(auctionControllerProvider);
-    final eventName = auctionState.when(
-      data: (s) => s.eventName,
-      loading: () => 'Memuat Sesi...',
-      error: (_, _) => 'Onelito Live Auction',
-    );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(eventName.isNotEmpty ? eventName : 'Onelito Live Auction'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh Status',
-            onPressed: () {
-              ref.read(auctionControllerProvider.notifier).refreshEvent();
-            },
+        title: auctionState.maybeWhen(
+          data: (state) => Text(
+            state.eventName.isNotEmpty
+                ? state.eventName
+                : 'Onelito Koi Live Auction Operator Console',
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          const ConnectionStatusWidget(),
-          const SizedBox(width: 16),
+          orElse: () => const Text(
+            'Onelito Koi Live Auction Operator Console',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16.0),
+            child: ConnectionStatusWidget(),
+          ),
         ],
       ),
       body: auctionState.when(
@@ -233,7 +242,8 @@ class _DashboardOperatorScreenState
                             if (state.items.isNotEmpty)
                               Builder(
                                 builder: (context) {
-                                  final currentIndex = state.items.indexWhere((i) => i.id == state.currentItemId);
+                                  final currentIndex = state.items.indexWhere(
+                                      (i) => i.id == state.currentItemId);
                                   final counterText = currentIndex >= 0
                                       ? '${currentIndex + 1} / ${state.items.length}'
                                       : (state.items.every((i) => i.isClosed)
@@ -280,8 +290,6 @@ class _DashboardOperatorScreenState
                           ],
                         ),
 
-                        const SizedBox(width: 16),
-
                         // RIGHT SIDE: Action Buttons (UNDO, PASSED, STOP / SOLD / SAH)
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -289,7 +297,7 @@ class _DashboardOperatorScreenState
                             // UNDO Button
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.amber[800],
+                                backgroundColor: Colors.orange[800],
                                 foregroundColor: Colors.white,
                                 minimumSize: const Size(95, 52),
                                 disabledBackgroundColor: Colors.grey[900],
@@ -376,6 +384,7 @@ class _DashboardOperatorScreenState
                                         final finalPrice =
                                             currentItem.currentPrice;
 
+                                        // ONELITO-68 & ONELITO-71: Input Winner ID when clicking STOP / SOLD
                                         _confirmAndCloseItem(
                                           context: context,
                                           status: 'sold',
@@ -416,6 +425,7 @@ class _DashboardOperatorScreenState
     );
   }
 
+  // ONELITO-68 & ONELITO-71: Confirmation dialog with Winner ID input on STOP / SOLD
   void _confirmAndCloseItem({
     required BuildContext context,
     required String status, // 'sold' or 'passed'
@@ -425,6 +435,8 @@ class _DashboardOperatorScreenState
     int? soldPrice,
     String? priceFormatted,
   }) {
+    final winnerIdController = TextEditingController(text: winnerName ?? '');
+
     showDialog(
       context: context,
       builder: (dialogCtx) {
@@ -439,22 +451,25 @@ class _DashboardOperatorScreenState
             children: [
               Text('Lot Ikan: $itemCode', style: const TextStyle(fontSize: 16)),
               if (status == 'sold') ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Pemenang (Paddle ID): #${winnerName ?? "-"}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blueAccent,
-                  ),
-                ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 12),
                 Text(
                   'Harga Sah: ${priceFormatted ?? "-"}',
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: Colors.greenAccent,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: winnerIdController,
+                  autofocus: true,
+                  keyboardType: TextInputType.text,
+                  decoration: const InputDecoration(
+                    labelText: 'ID Pemenang / Paddle ID',
+                    hintText: 'Masukkan Nomor Paddle / ID Pemenang',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.person),
                   ),
                 ),
               ] else ...[
@@ -478,12 +493,14 @@ class _DashboardOperatorScreenState
                     : Colors.red[700],
               ),
               onPressed: () async {
+                final finalWinner = winnerIdController.text.trim();
                 Navigator.of(dialogCtx).pop();
+
                 final res = await ref
                     .read(auctionControllerProvider.notifier)
                     .closeItem(
                       status: status,
-                      winnerName: winnerName,
+                      winnerName: status == 'sold' ? finalWinner : null,
                       soldPrice: soldPrice,
                     );
 
