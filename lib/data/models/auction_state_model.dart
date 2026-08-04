@@ -10,6 +10,7 @@ class AuctionStateModel extends Equatable {
   final List<AuctionItemModel> items; // ordered display_order
   final int? currentItemId; // SERVER SOURCE OF TRUTH
   final List<PriceLogModel> bidHistory;
+  final List<int> bidIncrements;
   final ConnectionStatus connectionStatus;
   final bool isSyncedWithDisplay; // false if broadcasted: false from server
 
@@ -20,6 +21,7 @@ class AuctionStateModel extends Equatable {
     this.items = const [],
     this.currentItemId,
     this.bidHistory = const [],
+    this.bidIncrements = const [100000, 500000, 1000000],
     this.connectionStatus = ConnectionStatus.disconnected,
     this.isSyncedWithDisplay = true,
   });
@@ -30,12 +32,18 @@ class AuctionStateModel extends Equatable {
             .toList() ??
         [];
 
+    final increments = (json['bid_increments'] as List?)
+            ?.map((e) => (e as num).toInt())
+            .toList() ??
+        const [100000, 500000, 1000000];
+
     return AuctionStateModel(
       eventId: json['id'] as int? ?? 0,
       eventName: json['name'] as String? ?? 'Sesi Lelang Live',
       eventStatus: json['status'] as String? ?? 'live',
       items: itemsList,
       currentItemId: json['current_auction_item_id'] as int?,
+      bidIncrements: increments.isNotEmpty ? increments : const [100000, 500000, 1000000],
     );
   }
 
@@ -81,6 +89,7 @@ class AuctionStateModel extends Equatable {
     List<AuctionItemModel>? items,
     int? currentItemId,
     List<PriceLogModel>? bidHistory,
+    List<int>? bidIncrements,
     ConnectionStatus? connectionStatus,
     bool? isSyncedWithDisplay,
   }) {
@@ -91,6 +100,7 @@ class AuctionStateModel extends Equatable {
       items: items ?? this.items,
       currentItemId: currentItemId ?? this.currentItemId,
       bidHistory: bidHistory ?? this.bidHistory,
+      bidIncrements: bidIncrements ?? this.bidIncrements,
       connectionStatus: connectionStatus ?? this.connectionStatus,
       isSyncedWithDisplay: isSyncedWithDisplay ?? this.isSyncedWithDisplay,
     );
@@ -104,6 +114,7 @@ class AuctionStateModel extends Equatable {
         items,
         currentItemId,
         bidHistory,
+        bidIncrements,
         connectionStatus,
         isSyncedWithDisplay,
       ];

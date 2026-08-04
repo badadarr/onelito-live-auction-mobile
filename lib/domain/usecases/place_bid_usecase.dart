@@ -13,16 +13,6 @@ class PlaceBidUseCase {
     required int expectedPrice,
     required String idempotencyKey,
   }) async {
-    if (bidderName == null || bidderName.trim().isEmpty) {
-      return {
-        'success': false,
-        'error': {
-          'code': 'VALIDATION_ERROR',
-          'message': 'Paddle ID / Bidder Name is required.'
-        }
-      };
-    }
-
     if (price <= expectedPrice) {
       return {
         'success': false,
@@ -37,7 +27,7 @@ class PlaceBidUseCase {
       eventId: eventId,
       itemId: itemId,
       price: price,
-      bidderName: bidderName.trim(),
+      bidderName: bidderName?.trim() ?? '',
       expectedPrice: expectedPrice,
       idempotencyKey: idempotencyKey,
     );

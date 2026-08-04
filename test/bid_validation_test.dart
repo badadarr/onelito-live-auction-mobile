@@ -14,7 +14,16 @@ void main() {
     useCase = PlaceBidUseCase(mockRepository);
   });
 
-  test('Rejects bid with empty paddle ID / bidder name', () async {
+  test('Accepts quick increment bid with empty bidder name', () async {
+    when(() => mockRepository.placeBid(
+          eventId: any(named: 'eventId'),
+          itemId: any(named: 'itemId'),
+          price: any(named: 'price'),
+          bidderName: any(named: 'bidderName'),
+          expectedPrice: any(named: 'expectedPrice'),
+          idempotencyKey: any(named: 'idempotencyKey'),
+        )).thenAnswer((_) async => {'success': true, 'broadcasted': true});
+
     final result = await useCase.execute(
       eventId: 1,
       itemId: 101,
@@ -23,16 +32,15 @@ void main() {
       expectedPrice: 500,
       idempotencyKey: 'test-uuid-1',
     );
-    expect(result['success'], isFalse);
-    expect(result['error']['code'], 'VALIDATION_ERROR');
-    verifyNever(() => mockRepository.placeBid(
-          eventId: any(named: 'eventId'),
-          itemId: any(named: 'itemId'),
-          price: any(named: 'price'),
-          bidderName: any(named: 'bidderName'),
-          expectedPrice: any(named: 'expectedPrice'),
-          idempotencyKey: any(named: 'idempotencyKey'),
-        ));
+    expect(result['success'], isTrue);
+    verify(() => mockRepository.placeBid(
+          eventId: 1,
+          itemId: 101,
+          price: 1000,
+          bidderName: '',
+          expectedPrice: 500,
+          idempotencyKey: 'test-uuid-1',
+        )).called(1);
   });
 
   test('Rejects bid lower than or equal to expected price', () async {

@@ -376,11 +376,10 @@ class _DashboardOperatorScreenState
                                 onPressed: !canPerformAction
                                     ? null
                                     : () {
-                                        final currentBidder =
-                                            currentItem.currentBidderName ??
-                                            ref
-                                                .read(numpadControllerProvider)
-                                                .toString();
+                                        final currentBidder = (currentItem.currentBidderName != null &&
+                                                currentItem.currentBidderName!.isNotEmpty)
+                                            ? currentItem.currentBidderName
+                                            : '';
                                         final finalPrice =
                                             currentItem.currentPrice;
 
@@ -466,11 +465,33 @@ class _DashboardOperatorScreenState
                   autofocus: true,
                   keyboardType: TextInputType.text,
                   decoration: const InputDecoration(
-                    labelText: 'ID Pemenang / Paddle ID',
-                    hintText: 'Masukkan Nomor Paddle / ID Pemenang',
+                    labelText: 'ID Pemenang',
+                    hintText: 'Masukkan ID Pemenang / Paddle ID',
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.person),
                   ),
+                  onSubmitted: (_) async {
+                    final finalWinner = winnerIdController.text.trim();
+                    Navigator.of(dialogCtx).pop();
+
+                    final res = await ref
+                        .read(auctionControllerProvider.notifier)
+                        .closeItem(
+                          status: status,
+                          winnerName: status == 'sold' ? finalWinner : null,
+                          soldPrice: soldPrice,
+                        );
+
+                    if (context.mounted && res['success'] != true) {
+                      final msg =
+                          res['error']?['message']?.toString() ??
+                          res['message']?.toString() ??
+                          'Gagal menutup item.';
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(msg), backgroundColor: Colors.red),
+                      );
+                    }
+                  },
                 ),
               ] else ...[
                 const SizedBox(height: 8),
