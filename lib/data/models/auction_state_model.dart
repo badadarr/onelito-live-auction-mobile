@@ -56,20 +56,28 @@ class AuctionStateModel extends Equatable {
       ? -1
       : items.indexWhere((i) => i.id == currentItemId);
 
-  /// Previous neighbor item for trigger navigation (skips closed items)
+  /// Previous neighbor item for trigger navigation (allows reviewing closed items)
   AuctionItemModel? get prevItem {
     if (items.isEmpty) return null;
     final startIndex = _idx < 0 ? items.length : _idx;
-    for (int i = startIndex - 1; i >= 0; i--) {
-      if (!items[i].isClosed) {
-        return items[i];
-      }
+    if (startIndex - 1 >= 0 && startIndex - 1 < items.length) {
+      return items[startIndex - 1];
     }
     return null;
   }
 
-  /// Next neighbor item for trigger navigation (skips closed items)
+  /// Next neighbor item for trigger navigation (allows reviewing closed items)
   AuctionItemModel? get nextItem {
+    if (items.isEmpty) return null;
+    final startIndex = _idx < 0 ? -1 : _idx;
+    if (startIndex + 1 >= 0 && startIndex + 1 < items.length) {
+      return items[startIndex + 1];
+    }
+    return null;
+  }
+
+  /// Next unclosed pending item for auto-transition after closing an item
+  AuctionItemModel? get nextPendingItem {
     if (items.isEmpty) return null;
     final startIndex = _idx < 0 ? -1 : _idx;
     for (int i = startIndex + 1; i < items.length; i++) {

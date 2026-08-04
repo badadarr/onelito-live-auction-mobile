@@ -219,6 +219,17 @@ class ServerDiscoveryController extends Notifier<ServerDiscoveryState> {
       final configRes = await apiClient.getConfig();
       if (configRes['success'] == true && configRes['data'] != null) {
         final data = configRes['data'] as Map<String, dynamic>;
+
+        // Parse & apply data.bid_increments per backend spec
+        if (data['bid_increments'] != null && data['bid_increments'] is List) {
+          final increments = (data['bid_increments'] as List)
+              .map((n) => (n as num).toInt())
+              .toList();
+          ref
+              .read(auctionControllerProvider.notifier)
+              .updateBidIncrements(increments);
+        }
+
         final realtime = data['realtime'] as Map<String, dynamic>?;
 
         if (realtime != null) {

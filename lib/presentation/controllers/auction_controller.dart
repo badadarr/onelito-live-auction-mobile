@@ -41,6 +41,7 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
           );
 
       state = AsyncValue.data(initialState);
+      await fetchServerConfig();
 
       // Connect to public channel 'live-display'
       await repository.connect('live-display');
@@ -53,8 +54,9 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
             isSyncedWithDisplay: isWsConnected,
           ));
 
-          // Full refresh on WebSocket reconnection to get missed events
+          // Full refresh + GET /config on WebSocket reconnection per backend spec
           if (isWsConnected) {
+            fetchServerConfig();
             refreshEvent();
           }
         }
@@ -91,6 +93,32 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
       }
     } catch (e) {
       debugPrint('Refresh event failed: $e');
+    }
+  }
+
+  /// Fetch dynamic configuration (data.bid_increments & Reverb config) via GET /api/v1/config
+  Future<void> fetchServerConfig() async {
+    try {
+      final configRes = await ref.read(apiClientProvider).getConfig();
+      if (configRes['success'] == true && configRes['data'] != null) {
+        final data = configRes['data'] as Map<String, dynamic>;
+        if (data['bid_increments'] != null && data['bid_increments'] is List) {
+          final increments = (data['bid_increments'] as List)
+              .map((n) => (n as num).toInt())
+              .toList();
+          updateBidIncrements(increments);
+        }
+      }
+    } catch (e) {
+      debugPrint('Fetch server config failed: $e');
+    }
+  }
+
+  /// Update bid_increments in state
+  void updateBidIncrements(List<int> increments) {
+    if (increments.isNotEmpty && state.hasValue) {
+      state = AsyncValue.data(
+          state.value!.copyWith(bidIncrements: increments));
     }
   }
 
@@ -275,6 +303,17 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
 
     final currentState = state.value!;
     final currentItem = currentState.currentItem!;
+
+    // Guard: Reject bid attempt if item is in review mode (sold or passed)
+    if (currentItem.isClosed || !currentItem.isLive) {
+      return {
+        'success': false,
+        'error': {
+          'code': 'ITEM_NOT_LIVE',
+          'message': 'Ikan ini tidak dalam status lelang aktif (${currentItem.statusLabel}).'
+        }
+      };
+    }
     final previousState = currentState;
     final expectedPrice = currentItem.currentPrice;
     final idempotencyKey = _uuid.v4();
@@ -330,6 +369,16 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
     final currentState = state.value!;
     final currentItem = currentState.currentItem!;
 
+    if (currentItem.isClosed || !currentItem.isLive) {
+      return {
+        'success': false,
+        'error': {
+          'code': 'ITEM_NOT_LIVE',
+          'message': 'Ikan ini tidak dalam status lelang aktif.'
+        }
+      };
+    }
+
     final undoBidUseCase = ref.read(undoBidUseCaseProvider);
     final res = await undoBidUseCase.execute(
       eventId: currentState.eventId,
@@ -364,6 +413,16 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
     final currentState = state.value!;
     final currentItem = currentState.currentItem!;
 
+    if (currentItem.isClosed || !currentItem.isLive) {
+      return {
+        'success': false,
+        'error': {
+          'code': 'ITEM_NOT_LIVE',
+          'message': 'Ikan ini sudah ditutup (${currentItem.statusLabel}).'
+        }
+      };
+    }
+
     // 1. Optimistically update item status in items[] roster
     final closedItem = currentItem.copyWith(
       status: status,
@@ -388,10 +447,10 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
     );
 
     if (res['success'] == true) {
-      // 2. Immediately trigger next pending item if available
-      final next = updatedState.nextItem;
+      // 2. Immediately trigger next pending unclosed item if available
+      final next = updatedState.nextPendingItem;
       if (next != null) {
-        debugPrint('Item closed (${status.toUpperCase()}). Auto-triggering next item #${next.id} (${next.code})');
+        debugPrint('Item closed (${status.toUpperCase()}). Auto-triggering next pending item #${next.id} (${next.code})');
         triggerItem(next.id);
       } else {
         // All items closed -> set currentItemId = null (Auction Completed)

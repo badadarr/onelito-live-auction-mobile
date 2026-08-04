@@ -248,28 +248,8 @@ class InfoPanelWidget extends ConsumerWidget {
                             style: Theme.of(context)
                                 .textTheme
                                 .titleLarge
-                                ?.copyWith(color: Colors.blue, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-
-                        const SizedBox(height: 6),
-                        Text(
-                          'Kelipatan Bid',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(color: Colors.grey, fontSize: 12),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            item.bidIncrement > 0
-                                ? currencyFormatter.format(item.bidIncrement)
-                                : 'Belum di-set admin',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: item.bidIncrement > 0
-                                      ? Colors.greenAccent
-                                      : Colors.orange,
+                                ?.copyWith(
+                                  color: Colors.blue,
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
