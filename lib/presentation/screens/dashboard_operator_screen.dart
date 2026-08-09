@@ -484,68 +484,97 @@ class _DashboardOperatorScreenState
             }
 
             return AlertDialog(
+              scrollable: true,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               title: Text(
                 title,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Lot Ikan: $itemCode', style: const TextStyle(fontSize: 16)),
-                  if (status == 'sold') ...[
-                    const SizedBox(height: 12),
+              content: SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Harga Sah: ${priceFormatted ?? "-"}',
+                      'Lot Ikan: $itemCode',
                       style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.greenAccent,
+                        fontSize: 16,
+                        color: Colors.white70,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: winnerIdController,
-                      autofocus: true,
-                      keyboardType: TextInputType.text,
-                      decoration: InputDecoration(
-                        labelText: 'ID Pemenang',
-                        hintText: 'Masukkan ID Pemenang / Paddle ID',
-                        errorText: errorMessage,
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.person),
+                    if (status == 'sold') ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Harga Sah: ${priceFormatted ?? "-"}',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.greenAccent,
+                        ),
                       ),
-                      onChanged: (_) {
-                        if (errorMessage != null) {
-                          setDialogState(() {
-                            errorMessage = null;
-                          });
-                        }
-                      },
-                      onSubmitted: (_) => submitForm(),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Ikan ini akan ditandai TIDAK LAKU (PASSED) dan ditutup.',
-                      style: TextStyle(color: Colors.redAccent),
-                    ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: winnerIdController,
+                        autofocus: true,
+                        keyboardType: TextInputType.text,
+                        decoration: InputDecoration(
+                          labelText: 'ID Pemenang',
+                          hintText: 'Masukkan ID Pemenang / Paddle ID',
+                          errorText: errorMessage,
+                          border: const OutlineInputBorder(),
+                          prefixIcon: const Icon(Icons.person),
+                        ),
+                        onChanged: (_) {
+                          if (errorMessage != null) {
+                            setDialogState(() {
+                              errorMessage = null;
+                            });
+                          }
+                        },
+                        onSubmitted: (_) => submitForm(),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Ikan ini akan ditandai TIDAK LAKU (PASSED) dan ditutup.',
+                        style: TextStyle(color: Colors.redAccent, fontSize: 15),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogCtx).pop(),
-                  child: const Text('BATAL'),
+                  child: const Text(
+                    'BATAL',
+                    style: TextStyle(fontSize: 15),
+                  ),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: status == 'sold'
                         ? Colors.green[700]
                         : Colors.red[700],
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                   ),
                   onPressed: submitForm,
-                  child: const Text('YA, KONFIRMASI'),
+                  child: const Text(
+                    'YA, KONFIRMASI',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ],
             );
