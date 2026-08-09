@@ -20,11 +20,6 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
     ref.read(numpadControllerProvider.notifier).onClear();
   }
 
-  void _handleShortcut(String type) {
-    if (type == 'k') ref.read(numpadControllerProvider.notifier).onShortcutK();
-    if (type == 'M') ref.read(numpadControllerProvider.notifier).onShortcutM();
-  }
-
   @override
   Widget build(BuildContext context) {
     final amount = ref.watch(numpadControllerProvider);
@@ -80,31 +75,51 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
                       ? cellWidth / cellHeight
                       : 1.5;
 
-                  return GridView.count(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 6,
-                    childAspectRatio: aspectRatio,
-                    physics: const NeverScrollableScrollPhysics(),
+                  return Column(
                     children: [
-                      _buildDigitBtn('1'),
-                      _buildDigitBtn('2'),
-                      _buildDigitBtn('3'),
-                      _buildDigitBtn('4'),
-                      _buildDigitBtn('5'),
-                      _buildDigitBtn('6'),
-                      _buildDigitBtn('7'),
-                      _buildDigitBtn('8'),
-                      _buildDigitBtn('9'),
-                      _buildDigitBtn('000'),
-                      _buildDigitBtn('0'),
-                      _buildActionBtn('C', Colors.red, _handleClearPressed),
-                      _buildActionBtn('k', Colors.orange, () => _handleShortcut('k')),
-                      _buildActionBtn('M', Colors.purple, () => _handleShortcut('M')),
-                      _buildActionBtn(
-                        'BID',
-                        canBid ? Colors.blue : Colors.grey,
-                        canBid ? _placeBid : _handleClosedBidNotice,
+                      GridView.count(
+                        shrinkWrap: true,
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 6,
+                        crossAxisSpacing: 6,
+                        childAspectRatio: aspectRatio,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          _buildDigitBtn('1'),
+                          _buildDigitBtn('2'),
+                          _buildDigitBtn('3'),
+                          _buildDigitBtn('4'),
+                          _buildDigitBtn('5'),
+                          _buildDigitBtn('6'),
+                          _buildDigitBtn('7'),
+                          _buildDigitBtn('8'),
+                          _buildDigitBtn('9'),
+                          _buildDigitBtn('0'),
+                          _buildDigitBtn('00'),
+                          _buildDigitBtn('000'),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: cellHeight > 0 ? cellHeight : 45,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 1,
+                              child: _buildActionBtn(
+                                  'C', Colors.red, _handleClearPressed),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              flex: 2,
+                              child: _buildActionBtn(
+                                'BID',
+                                canBid ? Colors.blue : Colors.grey,
+                                canBid ? _placeBid : _handleClosedBidNotice,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   );
@@ -199,9 +214,8 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
           .placeBid('', amount);
 
       if (mounted) {
-        if (res['success'] == true) {
-          ref.read(numpadControllerProvider.notifier).onClear();
-        } else {
+        ref.read(numpadControllerProvider.notifier).onClear();
+        if (res['success'] != true) {
           final errMessage = res['error']?['message']?.toString() ??
               res['message']?.toString() ??
               'Gagal memasukkan bid.';

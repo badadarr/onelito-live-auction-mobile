@@ -27,19 +27,20 @@ void main() {
     expect(container.read(numpadControllerProvider), 25);
   });
 
-  test('Shortcut M multiplies by 1,000,000', () {
+  test('Digit 00 appends two zeros', () {
     controller.onDigitPressed('2');
     controller.onDigitPressed('5');
-    controller.onShortcutM();
-    expect(container.read(numpadControllerProvider), 25000000);
+    controller.onDigitPressed('00');
+    expect(container.read(numpadControllerProvider), 2500);
   });
   
-  test('Shortcut k multiplies by 1,000', () {
-    controller.onDigitPressed('5');
+  test('Typing 6800 then 000 gives 6800000', () {
+    controller.onDigitPressed('6');
+    controller.onDigitPressed('8');
     controller.onDigitPressed('0');
     controller.onDigitPressed('0');
-    controller.onShortcutK();
-    expect(container.read(numpadControllerProvider), 500000);
+    controller.onDigitPressed('000');
+    expect(container.read(numpadControllerProvider), 6800000);
   });
 
   test('000 button appends three zeros', () {

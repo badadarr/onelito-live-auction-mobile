@@ -7,11 +7,12 @@ class NumpadController extends Notifier<int> {
   int build() => 0;
 
   void onDigitPressed(String digit) {
-    // Prevent starting with multiple zeros unless it's just '0'
-    if (_currentInput == '0' && digit != '000') {
-       _currentInput = digit;
-    } else if (_currentInput == '0' && digit == '000') {
-      // Do nothing
+    if (_currentInput.isEmpty || int.tryParse(_currentInput) == 0) {
+      if (digit == '0' || digit == '00' || digit == '000') {
+        return;
+      } else {
+        _currentInput = digit;
+      }
     } else {
       _currentInput += digit;
     }
@@ -21,28 +22,6 @@ class NumpadController extends Notifier<int> {
       _currentInput = _currentInput.substring(0, 15);
     }
     _updateState();
-  }
-
-  void onShortcutK() {
-    if (_currentInput.isEmpty) return;
-    try {
-      final value = int.parse(_currentInput);
-      _currentInput = (value * 1000).toString();
-      _updateState();
-    } catch (e) {
-      // handle error
-    }
-  }
-
-  void onShortcutM() {
-    if (_currentInput.isEmpty) return;
-    try {
-      final value = int.parse(_currentInput);
-      _currentInput = (value * 1000000).toString();
-      _updateState();
-    } catch (e) {
-      // handle error
-    }
   }
 
   void onClear() {

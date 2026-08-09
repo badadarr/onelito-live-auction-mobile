@@ -250,25 +250,25 @@ class QuickIncrementPadWidget extends ConsumerWidget {
                 if (activeItem != null) {
                   final newAmount =
                       activeItem.currentPrice + amountInc;
-                  ref
-                      .read(numpadControllerProvider.notifier)
-                      .setAmount(newAmount);
 
                   final res = await ref
                       .read(auctionControllerProvider.notifier)
                       .placeBid('', newAmount);
 
-                  if (context.mounted && res['success'] == false) {
-                    final msg = res['error']?['message']?.toString() ??
-                        res['message']?.toString() ??
-                        'Gagal menaikkan bid';
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(msg),
-                        backgroundColor: Colors.red,
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
+                  if (context.mounted) {
+                    ref.read(numpadControllerProvider.notifier).onClear();
+                    if (res['success'] == false) {
+                      final msg = res['error']?['message']?.toString() ??
+                          res['message']?.toString() ??
+                          'Gagal menaikkan bid';
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(msg),
+                          backgroundColor: Colors.red,
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
                   }
                 }
               },

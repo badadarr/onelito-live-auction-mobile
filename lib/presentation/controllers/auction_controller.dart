@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/network/websocket_client.dart';
 import '../../data/models/auction_item_model.dart';
 import '../../data/models/auction_state_model.dart';
+import 'numpad_controller.dart';
 import 'providers.dart';
 
 class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
@@ -147,6 +148,7 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
     switch (eventName) {
       case 'fish.triggered':
         _autoNextTimer?.cancel();
+        ref.read(numpadControllerProvider.notifier).onClear();
         if (data != null && data['item'] != null) {
           final item = AuctionItemModel.fromJson(data['item'] as Map<String, dynamic>);
 
@@ -191,21 +193,13 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
           final updatedItems = currentState.items.map((i) => i.id == item.id ? item : i).toList();
 
           final updatedState = currentState.copyWith(items: updatedItems);
-          final next = updatedState.nextItem;
-
-          if (next != null && currentState.currentItemId == item.id) {
-            state = AsyncValue.data(updatedState);
-            triggerItem(next.id);
-          } else {
-            state = AsyncValue.data(updatedState.copyWith(
-              currentItemId: next == null ? null : updatedState.currentItemId,
-            ));
-          }
+          state = AsyncValue.data(updatedState);
         }
         break;
 
       case 'display.cleared':
         _autoNextTimer?.cancel();
+        ref.read(numpadControllerProvider.notifier).onClear();
         state = AsyncValue.data(currentState.copyWith(
           currentItemId: null,
           bidHistory: const [],
@@ -272,6 +266,7 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
   /// Trigger navigation to neighbor or specific item (Server Owned with Optimistic UI & WS sync)
   Future<void> triggerItem(int targetItemId) async {
     _autoNextTimer?.cancel();
+    ref.read(numpadControllerProvider.notifier).onClear();
     if (!state.hasValue) return;
     final currentState = state.value!;
     if (currentState.eventId <= 0) return;
@@ -447,15 +442,7 @@ class AuctionController extends Notifier<AsyncValue<AuctionStateModel>> {
     );
 
     if (res['success'] == true) {
-      // 2. Immediately trigger next pending unclosed item if available
-      final next = updatedState.nextPendingItem;
-      if (next != null) {
-        debugPrint('Item closed (${status.toUpperCase()}). Auto-triggering next pending item #${next.id} (${next.code})');
-        triggerItem(next.id);
-      } else {
-        // All items closed -> set currentItemId = null (Auction Completed)
-        state = AsyncValue.data(updatedState.copyWith(currentItemId: null));
-      }
+      debugPrint('Item closed (${status.toUpperCase()}). Operator can manually navigate to next item using NEXT/PREV buttons.');
     } else {
       final errCode = res['code']?.toString() ?? res['error']?['code']?.toString() ?? '';
       if (errCode == 'EVENT_NOT_LIVE' || errCode == 'ITEM_NOT_LIVE') {

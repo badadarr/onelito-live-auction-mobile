@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../controllers/auction_controller.dart';
-import '../controllers/numpad_controller.dart';
 import 'widgets/connection_status.dart';
 import 'widgets/info_panel.dart';
 import 'widgets/manual_numpad.dart';
@@ -191,7 +190,10 @@ class _DashboardOperatorScreenState
         final nextItem = state.nextItem;
         final isEventLive = state.isEventLive;
         final canPerformAction =
-            isEventLive && currentItem != null && currentItem.isLive && !currentItem.isClosed;
+            isEventLive &&
+            currentItem != null &&
+            currentItem.isLive &&
+            !currentItem.isClosed;
 
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -243,12 +245,13 @@ class _DashboardOperatorScreenState
                               Builder(
                                 builder: (context) {
                                   final currentIndex = state.items.indexWhere(
-                                      (i) => i.id == state.currentItemId);
+                                    (i) => i.id == state.currentItemId,
+                                  );
                                   final counterText = currentIndex >= 0
                                       ? '${currentIndex + 1} / ${state.items.length}'
                                       : (state.items.every((i) => i.isClosed)
-                                          ? '${state.items.length} / ${state.items.length}'
-                                          : '- / ${state.items.length}');
+                                            ? '${state.items.length} / ${state.items.length}'
+                                            : '- / ${state.items.length}');
                                   return Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 4,
@@ -376,8 +379,12 @@ class _DashboardOperatorScreenState
                                 onPressed: !canPerformAction
                                     ? null
                                     : () {
-                                        final currentBidder = (currentItem.currentBidderName != null &&
-                                                currentItem.currentBidderName!.isNotEmpty)
+                                        final currentBidder =
+                                            (currentItem.currentBidderName !=
+                                                    null &&
+                                                currentItem
+                                                    .currentBidderName!
+                                                    .isNotEmpty)
                                             ? currentItem.currentBidderName
                                             : '';
                                         final finalPrice =
@@ -435,109 +442,114 @@ class _DashboardOperatorScreenState
     String? priceFormatted,
   }) {
     final winnerIdController = TextEditingController(text: winnerName ?? '');
+    String? errorMessage;
 
     showDialog(
       context: context,
       builder: (dialogCtx) {
-        return AlertDialog(
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Lot Ikan: $itemCode', style: const TextStyle(fontSize: 16)),
-              if (status == 'sold') ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Harga Sah: ${priceFormatted ?? "-"}',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.greenAccent,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: winnerIdController,
-                  autofocus: true,
-                  keyboardType: TextInputType.text,
-                  decoration: const InputDecoration(
-                    labelText: 'ID Pemenang',
-                    hintText: 'Masukkan ID Pemenang / Paddle ID',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.person),
-                  ),
-                  onSubmitted: (_) async {
-                    final finalWinner = winnerIdController.text.trim();
-                    Navigator.of(dialogCtx).pop();
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            void submitForm() async {
+              final finalWinner = winnerIdController.text.trim();
 
-                    final res = await ref
-                        .read(auctionControllerProvider.notifier)
-                        .closeItem(
-                          status: status,
-                          winnerName: status == 'sold' ? finalWinner : null,
-                          soldPrice: soldPrice,
-                        );
+              if (status == 'sold' && finalWinner.isEmpty) {
+                setDialogState(() {
+                  errorMessage = 'Paddle ID / Nomor Pemenang wajib diisi!';
+                });
+                return;
+              }
 
-                    if (context.mounted && res['success'] != true) {
-                      final msg =
-                          res['error']?['message']?.toString() ??
-                          res['message']?.toString() ??
-                          'Gagal menutup item.';
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(msg), backgroundColor: Colors.red),
-                      );
-                    }
-                  },
+              Navigator.of(dialogCtx).pop();
+
+              final res = await ref
+                  .read(auctionControllerProvider.notifier)
+                  .closeItem(
+                    status: status,
+                    winnerName: status == 'sold' ? finalWinner : null,
+                    soldPrice: soldPrice,
+                  );
+
+              if (context.mounted && res['success'] != true) {
+                final msg =
+                    res['error']?['message']?.toString() ??
+                    res['message']?.toString() ??
+                    'Gagal menutup item.';
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(msg),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
+
+            return AlertDialog(
+              title: Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Lot Ikan: $itemCode', style: const TextStyle(fontSize: 16)),
+                  if (status == 'sold') ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Harga Sah: ${priceFormatted ?? "-"}',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.greenAccent,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: winnerIdController,
+                      autofocus: true,
+                      keyboardType: TextInputType.text,
+                      decoration: InputDecoration(
+                        labelText: 'ID Pemenang',
+                        hintText: 'Masukkan ID Pemenang / Paddle ID',
+                        errorText: errorMessage,
+                        border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.person),
+                      ),
+                      onChanged: (_) {
+                        if (errorMessage != null) {
+                          setDialogState(() {
+                            errorMessage = null;
+                          });
+                        }
+                      },
+                      onSubmitted: (_) => submitForm(),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Ikan ini akan ditandai TIDAK LAKU (PASSED) dan ditutup.',
+                      style: TextStyle(color: Colors.redAccent),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                  child: const Text('BATAL'),
                 ),
-              ] else ...[
-                const SizedBox(height: 8),
-                const Text(
-                  'Ikan ini akan ditandai TIDAK LAKU (PASSED) dan ditutup.',
-                  style: TextStyle(color: Colors.redAccent),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: status == 'sold'
+                        ? Colors.green[700]
+                        : Colors.red[700],
+                  ),
+                  onPressed: submitForm,
+                  child: const Text('YA, KONFIRMASI'),
                 ),
               ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: const Text('BATAL'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: status == 'sold'
-                    ? Colors.green[700]
-                    : Colors.red[700],
-              ),
-              onPressed: () async {
-                final finalWinner = winnerIdController.text.trim();
-                Navigator.of(dialogCtx).pop();
-
-                final res = await ref
-                    .read(auctionControllerProvider.notifier)
-                    .closeItem(
-                      status: status,
-                      winnerName: status == 'sold' ? finalWinner : null,
-                      soldPrice: soldPrice,
-                    );
-
-                if (context.mounted && res['success'] != true) {
-                  final msg =
-                      res['error']?['message']?.toString() ??
-                      res['message']?.toString() ??
-                      'Gagal menutup item.';
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(msg), backgroundColor: Colors.red),
-                  );
-                }
-              },
-              child: const Text('YA, KONFIRMASI'),
-            ),
-          ],
+            );
+          },
         );
       },
     );
