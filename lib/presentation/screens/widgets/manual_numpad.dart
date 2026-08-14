@@ -20,6 +20,10 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
     ref.read(numpadControllerProvider.notifier).onClear();
   }
 
+  void _handleBackspacePressed() {
+    ref.read(numpadControllerProvider.notifier).onBackspace();
+  }
+
   @override
   Widget build(BuildContext context) {
     final amount = ref.watch(numpadControllerProvider);
@@ -35,7 +39,7 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
         padding: const EdgeInsets.all(8.0),
         child: Column(
           children: [
-            // Amount Display
+            // Amount Display with x1.000 Ribbon
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -47,18 +51,44 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
                   width: 2.0,
                 ),
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  currencyFormatter.format(amount),
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(
-                      fontSize: 22,
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.bold,
-                      color: Colors.greenAccent),
-                ),
+              child: Row(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: Colors.blueAccent.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: const Text(
+                      'x1.000',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blueAccent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        currencyFormatter.format(amount),
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                            fontSize: 22,
+                            fontFamily: 'monospace',
+                            fontWeight: FontWeight.bold,
+                            color: Colors.greenAccent),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 6),
@@ -107,7 +137,19 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
                             Expanded(
                               flex: 1,
                               child: _buildActionBtn(
-                                  'C', Colors.red, _handleClearPressed),
+                                'C',
+                                Colors.red,
+                                _handleClearPressed,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              flex: 1,
+                              child: _buildActionBtn(
+                                const Icon(Icons.backspace_outlined, size: 20),
+                                Colors.amber[800] ?? Colors.amber,
+                                _handleBackspacePressed,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -167,7 +209,7 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
   }
 
   Widget _buildActionBtn(
-      String label, Color color, VoidCallback onPressed) {
+      dynamic content, Color color, VoidCallback onPressed) {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: color is MaterialColor ? color[700] : color,
@@ -180,8 +222,15 @@ class _ManualNumpadWidgetState extends ConsumerState<ManualNumpadWidget> {
       onPressed: onPressed,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(label,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        child: content is Widget
+            ? content
+            : Text(
+                content.toString(),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
       ),
     );
   }

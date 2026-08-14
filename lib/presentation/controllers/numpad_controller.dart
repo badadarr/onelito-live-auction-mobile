@@ -17,11 +17,18 @@ class NumpadController extends Notifier<int> {
       _currentInput += digit;
     }
     
-    // Max length prevention (e.g. 15 digits)
-    if (_currentInput.length > 15) {
-      _currentInput = _currentInput.substring(0, 15);
+    // Max length prevention (e.g. 12 raw digits = 15 digits total)
+    if (_currentInput.length > 12) {
+      _currentInput = _currentInput.substring(0, 12);
     }
     _updateState();
+  }
+
+  void onBackspace() {
+    if (_currentInput.isNotEmpty) {
+      _currentInput = _currentInput.substring(0, _currentInput.length - 1);
+      _updateState();
+    }
   }
 
   void onClear() {
@@ -33,14 +40,22 @@ class NumpadController extends Notifier<int> {
     if (_currentInput.isEmpty) {
       state = 0;
     } else {
-      state = int.tryParse(_currentInput) ?? 0;
+      final raw = int.tryParse(_currentInput) ?? 0;
+      // Fixed ribuan paten: raw input is multiplied by 1000
+      state = raw * 1000;
     }
   }
   
-  // Custom setter for when user clicks quick increment buttons
+  // Custom setter for when user clicks quick increment buttons or external direct amount
   void setAmount(int amount) {
-    _currentInput = amount.toString();
-    _updateState();
+    if (amount <= 0) {
+      _currentInput = '';
+      state = 0;
+    } else {
+      final raw = amount ~/ 1000;
+      _currentInput = raw > 0 ? raw.toString() : '';
+      state = raw * 1000;
+    }
   }
 }
 
